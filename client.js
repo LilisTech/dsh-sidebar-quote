@@ -172,7 +172,7 @@ window.__ModuleLoader__.load({
       /** Injected remote facade, for the background file read. */
       remote: null,
       /** Build marker: error level, so the desktop Host log records which bundle runs. */
-      build: '22',
+      build: '23',
     }
 
     // ---- reference payload coding -------------------------------------------------
@@ -242,18 +242,17 @@ window.__ModuleLoader__.load({
     function citationText(payload) {
       const dict = isZh() ? ZH : EN
       const cite = citeForPrompt(payload)
+      const location = cite.replace(/^@/, '')
       const raw = typeof payload.excerpt === 'string' ? payload.excerpt : ''
-      const excerpt = raw.replace(/\s+/g, ' ').trim()
+      const excerpt = raw.trim() + (payload.truncated === true ? dict.excerptSuffix : '')
       const remark = payload.kind === 'review' && typeof payload.comment === 'string'
-        ? payload.comment.replace(/\s+/g, ' ').trim()
+        ? payload.comment.trim()
         : ''
-      // The mention names the source, the 「」 span is the quote itself. A remark
-      // becomes its OWN marker line, so text the reader types after the pill stays
-      // their own words instead of being read as a remark.
-      const quoted = '「' + excerpt + '」' + (payload.truncated === true ? dict.excerptSuffix : '')
-      const lines = [cite + ' ' + quoted]
-      if (remark !== '') lines.push('> ' + remark)
-      return lines.join('\n')
+      // One self-describing element: the location is the attribute, the quoted span
+      // is the body, and a remark follows after `::`. Both may span lines.
+      const attribute = /\s/u.test(location) ? '"' + location + '"' : location
+      const head = '<@' + attribute + ' ' + excerpt + '/>'
+      return remark === '' ? head : head + '::' + remark
     }
     /**
      * Plain form of the same citation, for the composer's quote-block fallback.
@@ -1833,6 +1832,57 @@ function scrolls(element) {
       }
     }
     /**
+     * Claim one citation element: `<@location quoted text/>::remark`. The quoted text
+     * and the remark may both span lines; the remark runs to the next element or the
+     * end of the message.
+     * @param {string} text - complete message text.
+     * @param {number} from - first offset to consider.
+     * @returns {object | undefined} the user-text node, or undefined.
+     */
+    function citationTagAt(text, from) {
+      let cursor = from
+      while (cursor < text.length && /\s/u.test(text.charAt(cursor))) cursor += 1
+      if (text.slice(cursor, cursor + 2) !== '<@') return undefined
+      const close = text.indexOf('/>', cursor + 2)
+      if (close < 0) return undefined
+      const inner = text.slice(cursor + 2, close)
+      let location = ''
+      let body = ''
+      if (inner.startsWith('"')) {
+        const endQuote = inner.indexOf('"', 1)
+        if (endQuote < 0) return undefined
+        location = inner.slice(1, endQuote)
+        body = inner.slice(endQuote + 1)
+      } else {
+        const space = inner.search(/\s/u)
+        if (space < 0) return undefined
+        location = inner.slice(0, space)
+        body = inner.slice(space + 1)
+      }
+      location = location.trim()
+      const excerpt = body.replace(/^\s+/u, '').trim()
+      if (location === '' || excerpt === '') return undefined
+      let end = close + 2
+      let remark = ''
+      if (text.slice(end, end + 2) === '::') {
+        const nextStart = text.indexOf('<@', end + 2)
+        const stop = nextStart < 0 ? text.length : nextStart
+        remark = text.slice(end + 2, stop).trim()
+        end = stop
+      }
+      return {
+        id: CITATION_TEXT_ID,
+        start: cursor,
+        end,
+        data: {
+          kind: remark === '' ? 'quote' : 'review',
+          cite: location,
+          excerpt,
+          ...(remark === '' ? {} : { comment: remark }),
+        },
+      }
+    }
+    /**
      * Claim one citation line: `@path:12-20:char.at(3,58) 「quoted text」the remark`.
      * The remark sits outside the quotes, exactly as the reader wrote it.
      * @param {string} text - complete message text.
@@ -1927,7 +1977,7 @@ function nextLineEnd(text, at) {
         order: -1,
         match (text, from) {
           if (typeof text !== 'string' || text === '') return undefined
-          return citationMentionAt(text, from) ?? citationInlineAt(text, from) ?? citationBlockAt(text, from)
+          return citationTagAt(text, from) ?? citationMentionAt(text, from) ?? citationInlineAt(text, from) ?? citationBlockAt(text, from)
         },
       }
     }
