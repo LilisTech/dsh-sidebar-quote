@@ -1,5 +1,5 @@
 /**
- * `@lilis-tech/dsh-sidebar-quote` — browser half.
+ * `@lozin-lilis/dsh-sidebar-quote` — browser half.
  *
  * Two entry points share one citation model:
  * - A floating bar beside the selection in the right Sidebar (works for the
@@ -28,5 +28,5 @@
  */
 
 window.__ModuleLoader__.load({
-  id: '@lilis-tech/dsh-sidebar-quote',
+  id: '@lozin-lilis/dsh-sidebar-quote',
   factory(require) {

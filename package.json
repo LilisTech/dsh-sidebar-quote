@@ -1,5 +1,5 @@
 {
-  "name": "@lilis-tech/dsh-sidebar-quote",
+  "name": "@lozin-lilis/dsh-sidebar-quote",
   "version": "0.1.0-beta",
   "description": "Quote and comment on the document open in the right Sidebar, and drop the citation into the composer as a clickable pill.",
   "license": "MIT",

@@ -6,7 +6,7 @@
 
 需要装了右侧栏的 DeepSeek Harness。三种装法任选：
 
-- **npm（发布后）**：打开「插件」页 →「安装 bundle」→ 填入 `@lilis-tech/dsh-sidebar-quote` → 安装并启用。
+- **npm（发布后）**：打开「插件」页 →「安装 bundle」→ 填入 `@lozin-lilis/dsh-sidebar-quote` → 安装并启用。
 - **GitHub**：同样在「安装 bundle」里填入 `github:LilisTech/dsh-sidebar-quote#<commit-sha>`，可锁定到某个提交。
 - **本地开发**：把本目录以 linked 目录加进 profile 依赖（`link:E:/.../sidebar-quote`）并安装 bundle，改动即时生效，不用重新打包。
 
@@ -134,7 +134,7 @@ npm publish --access public     # 预发布可用 --tag beta
 
 - 版本号写在 `package.json`，预发布用 `0.1.0-beta.N`；每次发布同步更新 `CHANGELOG.md`，并给 GitHub 打同名 tag。
 - 打包清单由 `files` 决定，必须包含 `client.js`、`cordis.patch.yml`、`locale/`、`docs/`、`icon.svg`、`README.md`、`CHANGELOG.md`、`LICENSE`。
-- 包名 `@lilis-tech/dsh-sidebar-quote` 对应 npm scope `lilis-tech`；仓库在 `LilisTech/dsh-sidebar-quote`，作者 `LozinLilis`。这三处分别写在 `package.json`（name/author/repository/homepage/bugs）、`LICENSE`、`cordis.patch.yml` 与 `src/00-load.js` 的加载器 id 里。
+- 包名 `@lozin-lilis/dsh-sidebar-quote` 对应 npm 账号 `lozin-lilis`；仓库在 `LilisTech/dsh-sidebar-quote`，作者 `LozinLilis`。这三处分别写在 `package.json`（name/author/repository/homepage/bugs）、`LICENSE`、`cordis.patch.yml` 与 `src/00-load.js` 的加载器 id 里。
 
 ## 许可
 
