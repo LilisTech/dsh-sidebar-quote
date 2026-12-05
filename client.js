@@ -106,6 +106,16 @@ window.__ModuleLoader__.load({
     }
 
     const CSS = [
+      // The composer pill this plugin inserts: a soft capsule, not a boxed chip.
+      // The editor marks its chips with data-composer-chip="<source>", so the
+      // shape can follow the citation instead of the default reference chip.
+      '[data-composer-chip="sidebar-quote"]{border:0!important;border-radius:999px!important;',
+      'background:color-mix(in srgb,var(--dsw-alias-label-primary) 9%,transparent)!important;',
+      'box-shadow:inset 0 0 0 0.5px color-mix(in srgb,var(--dsw-alias-label-primary) 10%,transparent);',
+      'padding:0 9px!important;font-size:11.5px!important;line-height:20px!important;',
+      'color:var(--dsw-alias-label-primary)!important;max-width:min(340px,58vw);overflow:hidden;',
+      'text-overflow:ellipsis;white-space:nowrap}',
+      '[data-composer-chip="sidebar-quote"] svg{width:12px;height:12px;opacity:0.55}',
       // Header group: one hairline pill in the preview's 24px control row.
       '.sq-root{display:inline-flex;align-items:center;flex:none;align-self:center}',
       '.sq-group{display:inline-flex;align-items:stretch;flex:none;box-sizing:border-box;height:24px;overflow:hidden;',
@@ -172,7 +182,7 @@ window.__ModuleLoader__.load({
       /** Injected remote facade, for the background file read. */
       remote: null,
       /** Build marker: error level, so the desktop Host log records which bundle runs. */
-      build: '25',
+      build: '26',
     }
 
     // ---- reference payload coding -------------------------------------------------
@@ -2021,10 +2031,11 @@ function nextLineEnd(text, at) {
 
     /** Transcript pill styling: the same hairline chip as the composer's. */
     const CITATION_CSS = [
-      '.sq-cite{position:relative;display:inline-flex;align-items:center;gap:4px;max-width:420px;vertical-align:baseline;',
-      'padding:1px 7px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-sm,8px);',
-      'background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font-size:12px;line-height:18px;',
-      'cursor:pointer;user-select:none}',
+      '.sq-cite{position:relative;display:inline-flex;align-items:center;gap:4px;max-width:340px;vertical-align:baseline;',
+      'padding:0 9px;border:0;border-radius:999px;',
+      'background:color-mix(in srgb,var(--dsw-alias-label-primary) 9%,transparent);color:var(--dsw-alias-label-primary);',
+      'box-shadow:inset 0 0 0 0.5px color-mix(in srgb,var(--dsw-alias-label-primary) 10%,transparent);',
+      'font-size:11.5px;line-height:20px;cursor:pointer;user-select:none}',
       '.sq-cite:hover{background:var(--dsw-alias-interactive-bg-hover,var(--dsw-alias-bg-layer-1))}',
       '.sq-cite:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
       '.sq-cite-icon{flex:none;color:var(--dsw-alias-label-secondary)}',
