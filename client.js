@@ -182,7 +182,7 @@ window.__ModuleLoader__.load({
       /** Injected remote facade, for the background file read. */
       remote: null,
       /** Build marker: error level, so the desktop Host log records which bundle runs. */
-      build: '27',
+      build: '29',
     }
 
     // ---- reference payload coding -------------------------------------------------
@@ -544,6 +544,23 @@ function frameCwd(element) {
 }
 
     /**
+     * The open file tabs of the Sidebar, cached briefly. Selection events arrive in
+     * bursts while dragging, and each one would otherwise rebuild this list.
+     * @returns {object[] | undefined} the tab list, when the Sidebar exposes one.
+     */
+    function openTabs() {
+      const now = Date.now()
+      if (openTabsCache.tabs !== undefined && now - openTabsCache.at < 250) return openTabsCache.tabs
+      const better = plugin.ctx?.get?.('betterSidebar')
+      const tabs = typeof better?.nativePathTabs === 'function' ? better.nativePathTabs() : undefined
+      openTabsCache = { at: now, tabs: Array.isArray(tabs) ? tabs : undefined }
+      return openTabsCache.tabs
+    }
+
+    /** Cached tab registry, valid for a few hundred milliseconds. */
+    let openTabsCache = { at: 0, tabs: undefined }
+
+    /**
      * Resolve the file a right-Sidebar tab is bound to.
      * @param {string} sessionId - seat Session the tab is drawn in.
      * @param {string | undefined} tabId - `data-sidebar-right-tab` value.
@@ -552,8 +569,7 @@ function frameCwd(element) {
     function tabFileOf(sessionId, tabId) {
       if (typeof tabId !== 'string' || tabId === '') return null
       try {
-        const better = plugin.ctx?.get?.('betterSidebar')
-        const tabs = typeof better?.nativePathTabs === 'function' ? better.nativePathTabs() : undefined
+        const tabs = openTabs()
         if (!Array.isArray(tabs)) return null
         const hit = tabs.find(tab => tab !== null && typeof tab === 'object'
           && tab.id === tabId
@@ -751,6 +767,15 @@ function frameCwd(element) {
       }
       return undefined
     }
+/** Cached flat views per surface, valid for one DOM epoch. */
+const flatTextCache = new WeakMap()
+
+/** Bumped whenever the document DOM changes. */
+let flatEpoch = 0
+
+/** Compiled citation patterns, keyed by their line set. */
+const patternCache = new Map()
+
 /** Containers already reported, so the log keeps one line per pane. */
 const reportedSurfaces = new Set()
 
@@ -1056,8 +1081,18 @@ function scrolls(element) {
      * @returns {RegExp} a global matcher.
      */
     function citationPattern(lines) {
+      const key = lines.join('\u0000')
+      const cached = patternCache.get(key)
+      if (cached !== undefined) {
+        cached.lastIndex = 0
+        return cached
+      }
       const escape = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-      return new RegExp(lines.map(escape).join('\\s*'), 'gu')
+      const pattern = new RegExp(lines.map(escape).join('\\s*'), 'gu')
+      // A long conversation should not accumulate patterns without bound.
+      if (patternCache.size > 200) patternCache.clear()
+      patternCache.set(key, pattern)
+      return pattern
     }
     /**
      * Every citation currently in one Session draft, as the lines it marks. The
@@ -1119,6 +1154,13 @@ function scrolls(element) {
      * @returns {{text: string, nodes: {node: Text, start: number}[]}} the flat view.
      */
     function flatText(root) {
+      const cached = flatTextCache.get(root)
+      if (cached !== undefined && cached.epoch === flatEpoch) return cached
+      // Excluded subtrees are found once; a document pane usually has none, which
+      // keeps the per-node path free of DOM queries.
+      const blocked = typeof root.querySelectorAll === 'function'
+        ? Array.prototype.slice.call(root.querySelectorAll('script,style,textarea'))
+        : []
       const nodes = []
       let text = ''
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
@@ -1126,8 +1168,11 @@ function scrolls(element) {
           const parent = node.parentElement
           if (parent === null) return NodeFilter.FILTER_REJECT
           if (node.nodeValue === null || node.nodeValue.trim() === '') return NodeFilter.FILTER_REJECT
-          if (parent.closest('script,style,textarea') !== null) return NodeFilter.FILTER_REJECT
-          if (parent.closest('[data-sidebar-right-session]') !== root) return NodeFilter.FILTER_REJECT
+          if (blocked.length > 0) {
+            for (const element of blocked) {
+              if (typeof element.contains === 'function' && element.contains(node)) return NodeFilter.FILTER_REJECT
+            }
+          }
           return NodeFilter.FILTER_ACCEPT
         },
       })
@@ -1137,9 +1182,17 @@ function scrolls(element) {
         text += current.nodeValue ?? ''
         current = walker.nextNode()
       }
-      return { text, nodes }
+      const result = { text, nodes, epoch: flatEpoch }
+      flatTextCache.set(root, result)
+      return result
     }
 
+    /**
+     * Forget every cached flat view: one DOM change invalidates all of them.
+     */
+    function invalidateFlatText() {
+      flatEpoch += 1
+    }
     /**
      * Map one flat-text index onto a DOM point.
      * @param {{node: Text, start: number}[]} nodes - the flat view's nodes.
@@ -1372,6 +1425,7 @@ function scrolls(element) {
               : target.nodeType === 1 ? target : target.parentElement
             if (element !== null && typeof element.closest === 'function'
               && element.closest('[data-sidebar-right-session]') !== null) {
+              invalidateFlatText()
               schedule()
               return
             }
