@@ -1,17 +1,17 @@
 {
-  "name": "@your-scope/dsh-sidebar-quote",
+  "name": "@lilis-tech/dsh-sidebar-quote",
   "version": "0.1.0-beta",
   "description": "Quote and comment on the document open in the right Sidebar, and drop the citation into the composer as a clickable pill.",
   "license": "MIT",
-  "author": "your-name",
+  "author": "LozinLilis",
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/your-name/dsh-sidebar-quote.git"
+    "url": "git+https://github.com/LilisTech/dsh-sidebar-quote.git"
   },
-  "homepage": "https://github.com/your-name/dsh-sidebar-quote#readme",
+  "homepage": "https://github.com/LilisTech/dsh-sidebar-quote#readme",
   "bugs": {
-    "url": "https://github.com/your-name/dsh-sidebar-quote/issues"
+    "url": "https://github.com/LilisTech/dsh-sidebar-quote/issues"
   },
   "keywords": [
     "dsh",

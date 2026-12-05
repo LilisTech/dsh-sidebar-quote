@@ -1,5 +1,5 @@
 /**
- * Host half of `@your-scope/dsh-sidebar-quote`.
+ * Host half of `@lilis-tech/dsh-sidebar-quote`.
  *
  * The bundle exists for its browser half: `./client` registers a Quote action in
  * the document preview's header and inserts the citation pill into the composer.
