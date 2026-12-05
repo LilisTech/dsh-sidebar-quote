@@ -100,6 +100,30 @@
 
 必需：右侧栏（`@deepseek-ai/dsh-client-ui-sidebar-right`）、输入框与输入状态机（`@deepseek-ai/dsh-client-ui-conversation`）、`@` 触发管线（`@deepseek-ai/dsh-client-ui-input-trigger`）。缺少触发管线时仍能引用，但插入的是引用块而不是药丸。可选：DSH 自带文档预览（提供头部按钮与行号）、`dsh-better-sidebar`（提供文件路径解析、行号栏与点击回跳）。
 
+## 代码结构
+
+浏览器端最终只有一个 `client.js`（DSH 的模块加载器不提供模块解析），它由 `src/` 下的分层文件拼接生成：
+
+```text
+src/00-load.js        加载器契约
+src/00-preamble.js    常量、文案、样式、插件状态
+src/10-citation.js    引用载荷编解码与给模型看的文本
+src/20-selection.js   读取选区、源码行列、面板判定
+src/30-marks.js       正文留痕（高亮）
+src/40-input.js       输入框门面
+src/41-insertion.js   插入药丸与降级
+src/42-source.js      @ 触发源（点击 + 提交展开）
+src/43-editing.js     评论药丸再编辑
+src/50-transcript.js  发送后的药丸渲染
+src/60-ui.js          面板、浮动条、头部按钮
+src/70-apply.js       注册
+src/99-close.js       收尾
+```
+
+- 单向依赖：后层可调用前层，反之禁止。细节见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
+- `npm run build` 生成 `client.js`；`npm run check` 是发布前门禁（层语法、产物是否最新、清单与资源是否齐全），`prepublishOnly` 会强制跑。
+- 不要直接改 `client.js`：它是产物，改动会被下一次 build 覆盖。
+
 ## 发布（维护者）
 
 ```bash

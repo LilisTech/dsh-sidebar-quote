@@ -32,6 +32,8 @@
   "files": [
     "index.js",
     "client.js",
+    "src",
+    "scripts",
     "cordis.patch.yml",
     "locale/*.json",
     "docs",
@@ -54,5 +56,12 @@
         "@deepseek-ai/dsh-client-ui-sidebar-right"
       ]
     }
-  }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/check.mjs",
+    "test": "npm run check",
+    "prepublishOnly": "npm run check"
+  },
+  "main": "./index.js"
 }

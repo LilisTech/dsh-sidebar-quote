@@ -1,0 +1,313 @@
+/**
+ * The sent message: claiming a citation element and rendering one pill.
+ *
+ * Layer rule: later files may call earlier ones, never the other way round.
+ * The build concatenates this file inside the module factory, so it shares one
+ * closure with the other layers.
+ */
+    // ---- sent-message pill: collapse one citation block back into a pill ----------
+
+    /** UserText id of one serialized citation block. */
+    const CITATION_TEXT_ID = 'sidebar-quote-citation'
+
+    /** One source line inside a quoted block. */
+    const CITE_LINE = /^(?:（引自\s*(.+?)）|\(Quoted from\s*(.+?)\)|引自\s+(.+?)|Quoted from\s+(.+?))(?:\s.*)?$/
+
+    /** One numbered review line inside a quoted block. */
+    const REVIEW_LINE = /^(?:(?:评论|评价)\s*(\d+)[:：]\s*|(?:Comment|Review)\s*(\d+):\s*)(.+)$/
+
+    /**
+     * Read `path:12-14` back into parts; a Windows drive letter stays intact.
+     * @param {string} cite - citation tail.
+     * @returns {{path: string, line?: number, endLine?: number}} the parts.
+     */
+    function parseCite(cite) {
+      const plain = String(cite ?? '').replace(/:char\.at\([^)]*\)$/u, '')
+  const match = /^(.*?)(?::(\d+)(?:-(\d+))?)?$/u.exec(plain)
+      if (match === null || match[1] === undefined || match[1] === '') return { path: String(cite ?? '') }
+      const line = match[2] === undefined ? undefined : Number(match[2])
+      const endLine = match[3] === undefined ? undefined : Number(match[3])
+      return {
+        path: match[1],
+        ...(line === undefined ? {} : { line }),
+        ...(endLine === undefined ? {} : { endLine }),
+      }
+    }
+
+    /**
+     * Claim one quoted citation block and read its facts back out of the text.
+     * @param {string} text - complete message text.
+     * @param {number} from - first offset to consider.
+     * @returns {object | undefined} the user-text node, or undefined.
+     */
+    function citationBlockAt(text, from) {
+      let cursor = from
+      while (cursor < text.length) {
+        const lineEnd = text.indexOf('\n', cursor)
+        const line = text.slice(cursor, lineEnd < 0 ? text.length : lineEnd)
+        if (line.startsWith('>')) break
+        if (lineEnd < 0) return undefined
+        cursor = lineEnd + 1
+      }
+      if (cursor >= text.length) return undefined
+      const start = cursor
+      // Read the whole quoted run, then claim only its FIRST block: two citations
+      // typed back to back must stay two pills, not one.
+      const run = []
+      while (cursor < text.length) {
+        const lineEnd = text.indexOf('\n', cursor)
+        const line = text.slice(cursor, lineEnd < 0 ? text.length : lineEnd)
+        if (!line.startsWith('>')) break
+        run.push({ body: line.replace(/^>\s?/, ''), end: lineEnd < 0 ? text.length : lineEnd })
+        cursor = lineEnd < 0 ? text.length : lineEnd + 1
+      }
+      if (run.length < 2) return undefined
+      const citeIndex = run.findIndex(entry => CITE_LINE.test(entry.body))
+      if (citeIndex < 0) return undefined
+      const citeMatch = CITE_LINE.exec(run[citeIndex].body)
+      const cite = String(citeMatch?.[1] ?? citeMatch?.[2] ?? citeMatch?.[3] ?? citeMatch?.[4] ?? '')
+        .trim()
+        .replace(/^@/, '')
+        .replace(/^"|"$/g, '')
+      if (cite === '') return undefined
+      const excerpt = run.slice(0, citeIndex).map(entry => entry.body).join('\n').replace(/\s+$/u, '')
+      let last = citeIndex
+      let comment = ''
+      let n
+      for (let at = citeIndex + 1; at < run.length; at += 1) {
+        const line = run[at].body
+        if (line.trim() === '') continue
+        const match = REVIEW_LINE.exec(line)
+        if (match === null) break
+        n = Number(match[1] ?? match[2])
+        comment = String(match[3] ?? '').trim()
+        last = at
+        break
+      }
+      const reviewed = typeof n === 'number' && Number.isFinite(n)
+      return {
+        id: CITATION_TEXT_ID,
+        start,
+        end: run[last].end,
+        data: {
+          kind: reviewed ? 'review' : 'quote',
+          ...(reviewed ? { n } : {}),
+          cite,
+          excerpt,
+          ...(comment === '' ? {} : { comment }),
+        },
+      }
+    }
+    /**
+     * Claim one citation element: `<@location quoted text/>::remark`. The quoted text
+     * and the remark may both span lines; the remark runs to the next element or the
+     * end of the message.
+     * @param {string} text - complete message text.
+     * @param {number} from - first offset to consider.
+     * @returns {object | undefined} the user-text node, or undefined.
+     */
+    function citationTagAt(text, from) {
+      let cursor = from
+      while (cursor < text.length && /\s/u.test(text.charAt(cursor))) cursor += 1
+      if (text.slice(cursor, cursor + 2) !== '<@') return undefined
+      const close = text.indexOf('/>', cursor + 2)
+      if (close < 0) return undefined
+      const inner = text.slice(cursor + 2, close)
+      let location = ''
+      let body = ''
+      if (inner.startsWith('"')) {
+        const endQuote = inner.indexOf('"', 1)
+        if (endQuote < 0) return undefined
+        location = inner.slice(1, endQuote)
+        body = inner.slice(endQuote + 1)
+      } else {
+        const space = inner.search(/\s/u)
+        if (space < 0) return undefined
+        location = inner.slice(0, space)
+        body = inner.slice(space + 1)
+      }
+      location = location.trim()
+      const excerpt = body.replace(/^\s+/u, '').trim()
+      if (location === '' || excerpt === '') return undefined
+      let end = close + 2
+      let remark = ''
+      if (text.slice(end, end + 2) === '::') {
+        const nextStart = text.indexOf('<@', end + 2)
+        const stop = nextStart < 0 ? text.length : nextStart
+        remark = text.slice(end + 2, stop).trim()
+        end = stop
+      }
+      return {
+        id: CITATION_TEXT_ID,
+        start: cursor,
+        end,
+        data: {
+          kind: remark === '' ? 'quote' : 'review',
+          cite: location,
+          excerpt,
+          ...(remark === '' ? {} : { comment: remark }),
+        },
+      }
+    }
+    /**
+     * Claim one citation line: `@path:12-20:char.at(3,58) 「quoted text」the remark`.
+     * The remark sits outside the quotes, exactly as the reader wrote it.
+     * @param {string} text - complete message text.
+     * @param {number} from - first offset to consider.
+     * @returns {object | undefined} the user-text node, or undefined.
+     */
+    function citationMentionAt(text, from) {
+      let cursor = from
+      while (cursor < text.length && /\s/u.test(text.charAt(cursor))) cursor += 1
+      if (text.charAt(cursor) !== '@') return undefined
+      // Claim only the citation itself. Anything the reader typed after the closing
+      // bracket stays their own text: the pill renders, their words follow it.
+      const match = /^(@[^「」]*?)\s*「([\s\S]*?)」/u.exec(text.slice(cursor))
+      if (match === null) return undefined
+      const cite = String(match[1] ?? '').replace(/^@/, '').trim()
+      const excerpt = String(match[2] ?? '').trim()
+      if (cite === '' || excerpt === '') return undefined
+      const afterQuote = cursor + match[0].length
+      const lineEnd = nextLineEnd(text, afterQuote)
+      const restOfLine = text.slice(afterQuote, lineEnd).trim()
+      // A remark is the marker line directly under a citation-only line.
+      const remarkMatch = restOfLine === '' ? /^> (.+)$/u.exec(text.slice(lineEnd + 1, nextLineEnd(text, lineEnd + 1)).trimEnd()) : null
+      const remark = remarkMatch === null ? '' : String(remarkMatch[1] ?? '').trim()
+      const stop = remarkMatch === null ? afterQuote : nextLineEnd(text, lineEnd + 1)
+      return {
+        id: CITATION_TEXT_ID,
+        start: cursor,
+        end: stop,
+        data: {
+          kind: remark === '' ? 'quote' : 'review',
+          cite,
+          excerpt,
+          ...(remark === '' ? {} : { comment: remark }),
+        },
+      }
+    }
+    /**
+     * Offset just past the line that starts at one index.
+ * @param {string} text - the message text.
+ * @param {number} at - the line start.
+ * @returns {number} the end offset (exclusive).
+ */
+function nextLineEnd(text, at) {
+  const lineEnd = text.indexOf('\n', at)
+  return lineEnd < 0 ? text.length : lineEnd
+}
+
+    /**
+     * Claim one inline citation: `<ref>quote</ref> remark（引自 @path:12-14:char.at(5,7)）`.
+     * The remark stays outside the reference, exactly as the reader wrote it.
+     * @param {string} text - complete message text.
+     * @param {number} from - first offset to consider.
+     * @returns {object | undefined} the user-text node, or undefined.
+     */
+    function citationInlineAt(text, from) {
+      const opening = '<ref>'
+      let cursor = from
+      while (cursor < text.length && /\s/u.test(text.charAt(cursor))) cursor += 1
+      if (text.slice(cursor, cursor + opening.length) !== opening) return undefined
+      const close = text.indexOf('</ref>', cursor + opening.length)
+      if (close < 0) return undefined
+      const lineEnd = text.indexOf('\n', close)
+      const end = lineEnd < 0 ? text.length : lineEnd
+      const line = text.slice(close + '</ref>'.length, end)
+      const source = /(?:（引自\s*([^）]*)）|\(Quoted from\s*([^)]*)\))\s*$/u.exec(line)
+      const cite = String(source?.[1] ?? source?.[2] ?? '')
+        .trim()
+        .replace(/^@/, '')
+        .replace(/^"|"$/g, '')
+      const excerpt = text.slice(cursor + opening.length, close).trim()
+      if (excerpt === '' || cite === '') return undefined
+      const remark = (source === null ? line : line.slice(0, source.index)).trim()
+      return {
+        id: CITATION_TEXT_ID,
+        start: cursor,
+        end,
+        data: {
+          kind: remark === '' ? 'quote' : 'review',
+          cite,
+          excerpt,
+          ...(remark === '' ? {} : { comment: remark }),
+        },
+      }
+    }
+    /**
+     * The UserText rule that turns a sent citation block back into one pill.
+     * @returns {object} one UserTextRule.
+     */
+    function createCitationRule() {
+      return {
+        id: CITATION_TEXT_ID,
+        order: -1,
+        match (text, from) {
+          if (typeof text !== 'string' || text === '') return undefined
+          return citationTagAt(text, from) ?? citationMentionAt(text, from) ?? citationInlineAt(text, from) ?? citationBlockAt(text, from)
+        },
+      }
+    }
+
+    /** Transcript pill styling: the same hairline chip as the composer's. */
+    const CITATION_CSS = [
+      '.sq-cite{position:relative;display:inline-flex;align-items:center;gap:4px;max-width:340px;vertical-align:baseline;',
+      'padding:0 9px;border:0;border-radius:999px;',
+      'background:color-mix(in srgb,var(--dsw-alias-label-primary) 9%,transparent);color:var(--dsw-alias-label-primary);',
+      'box-shadow:inset 0 0 0 0.5px color-mix(in srgb,var(--dsw-alias-label-primary) 10%,transparent);',
+      'font-size:11.5px;line-height:20px;cursor:pointer;user-select:none}',
+      '.sq-cite:hover{background:var(--dsw-alias-interactive-bg-hover,var(--dsw-alias-bg-layer-1))}',
+      '.sq-cite:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
+      '.sq-cite-icon{flex:none;color:var(--dsw-alias-label-secondary)}',
+      '.sq-cite-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.sq-cite-card{display:none;position:absolute;left:0;bottom:calc(100% + 6px);width:min(420px,72vw);max-height:280px;',
+      'overflow:auto;padding:8px 10px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-sm,8px);',
+      'background:var(--dsw-alias-bg-layer-2);box-shadow:var(--dsw-elevation-prominent,0 8px 24px rgba(0,0,0,0.18));',
+      'color:var(--dsw-alias-label-primary);font-size:12px;white-space:pre-wrap;cursor:default;z-index:40}',
+      '.sq-cite:hover .sq-cite-card,.sq-cite:focus-visible .sq-cite-card{display:block}',
+      '.sq-cite-source{display:block;margin-top:6px;color:var(--dsw-alias-label-secondary);font-size:11px}',
+      '.sq-cite-comment{display:block;margin-top:6px}',
+    ].join('')
+
+    /**
+     * One sent citation rendered as a pill: the quoted text, its source, and a
+     * review's remark stay inside the hover card instead of sprawling in the message.
+     * @param {object} props - `node` (parsed facts) plus the injected opener.
+     * @returns {object} the pill and its card.
+     */
+    function CitationNode(props) {
+      const data = props.node?.data ?? {}
+      const excerpt = typeof data.excerpt === 'string' ? data.excerpt : ''
+      const flat = excerpt.replace(/\s+/g, ' ').trim()
+      const short = readableText(flat, 42)
+      const label = data.kind === 'review'
+        ? reviewLabelOf(data)
+        : (short === '' ? String(data.cite ?? '') : '“' + short + '”')
+      const cite = String(data.cite ?? '')
+      const open = () => { props.openCitation?.(cite) }
+
+      return h(React.Fragment, null,
+        h('style', null, CITATION_CSS),
+        h('span', {
+          className: 'sq-cite',
+          role: 'button',
+          tabIndex: 0,
+          title: cite,
+          onMouseDown: (event) => { event.preventDefault() },
+          onClick: open,
+          onKeyDown: (event) => {
+            if (event.key !== 'Enter' && event.key !== ' ') return
+            event.preventDefault()
+            open()
+          },
+        },
+          h(QuoteGlyph, null),
+          h('span', { className: 'sq-cite-label' }, label),
+          h('span', { className: 'sq-cite-card', 'aria-hidden': 'true' },
+            excerpt,
+            h('span', { className: 'sq-cite-source' }, cite),
+            data.comment === undefined ? null : h('span', { className: 'sq-cite-comment' }, String(data.comment)),
+          ),
+        ),
+      )
+    }
