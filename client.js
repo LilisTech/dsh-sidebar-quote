@@ -47,7 +47,7 @@ window.__ModuleLoader__.load({
     /** Longest excerpt stored in one reference. */
     const MAX_EXCERPT = 8000
     /** Longest excerpt shown as the pill's label. */
-    const MAX_LABEL = 80
+    const MAX_LABEL = 36
     /** Pane width below which the header controls drop their labels. */
     const LABEL_MIN_WIDTH = 440
 
@@ -172,7 +172,7 @@ window.__ModuleLoader__.load({
       /** Injected remote facade, for the background file read. */
       remote: null,
       /** Build marker: error level, so the desktop Host log records which bundle runs. */
-      build: '24',
+      build: '25',
     }
 
     // ---- reference payload coding -------------------------------------------------
@@ -369,12 +369,34 @@ window.__ModuleLoader__.load({
      * @param {unknown} excerpt - selected text.
      * @returns {string} quoted excerpt, or '' without one.
      */
+/**
+ * The readable form of a quoted passage: Markdown syntax removed, whitespace
+ * collapsed. A heading or a fenced code block should read as its text, not as
+ * its markup.
+ * @param {string} text - quoted text.
+ * @param {number} [limit] - longest result, before an ellipsis.
+ * @returns {string} the readable text.
+ */
+function readableText(text, limit) {
+  if (typeof text !== 'string') return ''
+  const flat = text
+    .replace(/^\s*```[^\n]*/gm, '')
+    .replace(/^\s*#{1,6}\s+/gm, '')
+    .replace(/^\s*>\s?/gm, '')
+    .replace(/^\s*[-*+]\s+/gm, '')
+    .replace(/`([^`\n]*)`/g, '$1')
+    .replace(/\*\*|__/g, '')
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim()
+  const cap = typeof limit === 'number' && limit > 0 ? limit : flat.length
+  return flat.length > cap ? flat.slice(0, cap).trimEnd() + '…' : flat
+}
+
     function excerptLabel(excerpt) {
-      if (typeof excerpt !== 'string') return ''
-      const flat = excerpt.replace(/\s+/g, ' ').trim()
+      const flat = readableText(excerpt, MAX_LABEL)
       if (flat === '') return ''
-      const cut = flat.length > MAX_LABEL ? flat.slice(0, MAX_LABEL).trimEnd() + '…' : flat
-      return '“' + cut + '”'
+      return '“' + flat + '”'
     }
 
     /**
@@ -2026,7 +2048,7 @@ function nextLineEnd(text, at) {
       const data = props.node?.data ?? {}
       const excerpt = typeof data.excerpt === 'string' ? data.excerpt : ''
       const flat = excerpt.replace(/\s+/g, ' ').trim()
-      const short = flat.length > 42 ? flat.slice(0, 42).trimEnd() + '…' : flat
+      const short = readableText(flat, 42)
       const label = data.kind === 'review'
         ? reviewLabelOf(data)
         : (short === '' ? String(data.cite ?? '') : '“' + short + '”')
