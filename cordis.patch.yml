@@ -1,0 +1,4 @@
+# One Host row; the browser half (./client) owns every user-visible registration.
+- insert:
+    - id: sidebar-quote
+      name: '@your-scope/dsh-sidebar-quote'
