@@ -182,7 +182,7 @@ window.__ModuleLoader__.load({
       /** Injected remote facade, for the background file read. */
       remote: null,
       /** Build marker: error level, so the desktop Host log records which bundle runs. */
-      build: '26',
+      build: '27',
     }
 
     // ---- reference payload coding -------------------------------------------------
@@ -789,10 +789,15 @@ function scrolls(element) {
         ?? element.closest('.cm-editor')
       if (marked !== null) return marked
       // A viewer can render a document without any sidebar attribute: match the
-      // container by class pattern (CSS-module suffixes vary between builds), which
-      // is how a rendered Markdown preview identifies itself.
+      // container by class pattern (CSS-module suffixes vary between builds). The
+      // conversation renders Markdown too, so a match only counts when it is NOT a
+      // chat surface and actually sits in the right column of the window.
       const docish = element.closest('[class*="editorMd"],[class*="arkdown"],[class*="readme"],[class*="review"],[class*="Review"]')
-      return docish
+      if (docish === null) return null
+      if (docish.closest('[data-conversation],[data-composer],[class*="composer"],[class*="Composer"],[class*="message"],[class*="Message"]') !== null) return null
+      const bounds = typeof docish.getBoundingClientRect === 'function' ? docish.getBoundingClientRect() : null
+      if (bounds === null || bounds.width < 120) return null
+      return bounds.left + bounds.width / 2 > window.innerWidth * 0.5 ? docish : null
     }
 
     /**
