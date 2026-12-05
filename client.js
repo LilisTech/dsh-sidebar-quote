@@ -182,7 +182,7 @@ window.__ModuleLoader__.load({
       /** Injected remote facade, for the background file read. */
       remote: null,
       /** Build marker: error level, so the desktop Host log records which bundle runs. */
-      build: '29',
+      build: '30',
     }
 
     // ---- reference payload coding -------------------------------------------------
@@ -694,7 +694,14 @@ function frameCwd(element) {
             if (!Number.isFinite(next) || next <= offset) break
             offset = next
           }
-          if (text !== '') fileTexts.set(path, text)
+          if (text !== '') {
+        // Keep the cache small: a long session should not pin every file read.
+        if (fileTexts.size >= 20) {
+          const oldest = fileTexts.keys().next()
+          if (oldest.done !== true) fileTexts.delete(oldest.value)
+        }
+        fileTexts.set(path, text)
+      }
         } catch (error) {
           console.warn('[sidebar-quote] could not read the cited file:', error)
         } finally {
