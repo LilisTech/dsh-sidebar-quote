@@ -172,7 +172,7 @@ window.__ModuleLoader__.load({
       /** Injected remote facade, for the background file read. */
       remote: null,
       /** Build marker: error level, so the desktop Host log records which bundle runs. */
-      build: '23',
+      build: '24',
     }
 
     // ---- reference payload coding -------------------------------------------------
@@ -585,7 +585,22 @@ function frameCwd(element) {
       const clean = text.replace(/\r\n?/g, '\n')
       const needle = excerpt.replace(/\r\n?/g, '\n').replace(/[\t ]+\n/g, '\n').trim()
       if (needle === '') return undefined
-      const at = clean.indexOf(needle)
+      let at = clean.indexOf(needle)
+      let length = needle.length
+      if (at < 0) {
+        // A selection made in a RENDERED preview differs from the source (fences,
+        // list markers, emphasis), so the whole span rarely matches. Its first
+        // substantial line usually does: report where the quote starts.
+        for (const line of needle.split('\n')) {
+          const probe = line.trim()
+          if (probe.length < 6) continue
+          const found = clean.indexOf(probe)
+          if (found < 0) continue
+          at = found
+          length = probe.length
+          break
+        }
+      }
       if (at < 0) return undefined
       const poseOf = (index) => {
         const upto = clean.slice(0, Math.max(0, index))
@@ -593,7 +608,7 @@ function frameCwd(element) {
         return { line: lines.length, column: lines[lines.length - 1].length + 1 }
       }
       const start = poseOf(at)
-      const end = poseOf(at + needle.length - 1)
+      const end = poseOf(at + length - 1)
       return { line: start.line, endLine: end.line, colStart: start.column, colEnd: end.column }
     }
 
