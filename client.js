@@ -191,7 +191,7 @@ window.__ModuleLoader__.load({
       /** Injected remote facade, for the background file read. */
       remote: null,
       /** Build marker: error level, so the desktop Host log records which bundle runs. */
-      build: '37',
+      build: '38',
     }
 
 /**
@@ -2212,6 +2212,27 @@ function nextLineEnd(text, at) {
      * @param {object} props - `node` (parsed facts) plus the injected opener.
      * @returns {object} the pill and its card.
      */
+    /**
+     * The composer box the reader types in, measured from its editor element.
+     * @returns {{left: number, width: number} | null} its box, when found.
+     */
+    function composerBox() {
+      if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return null
+      try {
+        const editor = document.querySelector('[data-lexical-editor="true"], [contenteditable="true"]')
+        if (editor === null || editor === undefined || typeof editor.getBoundingClientRect !== 'function') return null
+        let node = editor
+        for (let guard = 0; node !== null && guard < 8; guard += 1) {
+          const bounds = node.getBoundingClientRect()
+          if (bounds.width >= 320) return { left: bounds.left, width: bounds.width }
+          node = node.parentElement ?? null
+        }
+        return null
+      } catch (_error) {
+        return null
+      }
+    }
+
     function CitationNode(props) {
       const data = props.node?.data ?? {}
       // The card is portalled to the window and positioned from the pill on hover,
@@ -2231,9 +2252,9 @@ function nextLineEnd(text, at) {
         if (typeof element.getBoundingClientRect !== 'function') return
         const rect = element.getBoundingClientRect()
         const margin = 12
-        // Keep the card inside the transcript's own scroller, not just the window:
-        // its right edge is the line beside a wide column, and the card must leave
-        // a gap from it.
+        // Match the composer: the card reads best at the width of the input box it
+        // points at, so measure that box and fall back to the transcript column.
+        const composer = composerBox()
         let box = { left: 0, right: window.innerWidth }
         try {
           let node = element.parentElement ?? null
@@ -2252,9 +2273,12 @@ function nextLineEnd(text, at) {
           /* A missing layout API keeps the window bounds. */
         }
         const room = Math.max(200, box.right - box.left - margin * 2)
-        const width = Math.min(300, room, window.innerWidth - margin * 2)
+        const width = composer === null
+          ? Math.min(300, room, window.innerWidth - margin * 2)
+          : Math.min(composer.width, room, window.innerWidth - margin * 2)
+        const wanted = composer === null ? rect.left : composer.left
         const rightLimit = Math.max(box.left + margin, box.right - width - margin)
-        const left = Math.min(Math.max(box.left + margin, rect.left), rightLimit)
+        const left = Math.min(Math.max(box.left + margin, wanted), rightLimit)
         const bottom = Math.max(margin, window.innerHeight - rect.top + 8)
         const maxHeight = Math.min(220, Math.max(96, rect.top - 24))
         setCard({ left, bottom, width, maxHeight })
