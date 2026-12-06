@@ -509,7 +509,10 @@ function scrolls(element) {
         // the whole floating bar.
         try {
           attachPosition(target)
-          prefetchFile(String(seatSession ?? sessionId ?? ''), target.path, target.cwd ?? frameCwd(element))
+          const root = target.cwd ?? frameCwd(element)
+            ?? sessionCwd(String(seatSession ?? sessionId ?? ''))
+          if (root !== undefined) target.cwd = root
+          prefetchFile(String(seatSession ?? sessionId ?? ''), target.path, root)
         } catch (error) {
           console.error('[sidebar-quote] position lookup failed:', error)
         }

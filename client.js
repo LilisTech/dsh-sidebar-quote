@@ -191,7 +191,7 @@ window.__ModuleLoader__.load({
       /** Injected remote facade, for the background file read. */
       remote: null,
       /** Build marker: error level, so the desktop Host log records which bundle runs. */
-      build: '33',
+      build: '34',
     }
 
 /**
@@ -342,7 +342,10 @@ window.__ModuleLoader__.load({
     function citeForPrompt(payload) {
       const path = typeof payload.path === 'string' && payload.path !== '' ? payload.path : ''
       if (path === '') return '@' + citeOf(payload)
-      const cwd = typeof payload.cwd === 'string' ? payload.cwd.replace(/[\\/]+$/, '') : ''
+      const known = typeof payload.cwd === 'string' && payload.cwd !== ''
+        ? payload.cwd
+        : sessionCwd(typeof payload.sessionId === 'string' ? payload.sessionId : '')
+      const cwd = typeof known === 'string' ? known.replace(/[\\/]+$/, '') : ''
       let relative = path
       if (cwd !== '' && path.length > cwd.length) {
         const head = path.slice(0, cwd.length)
@@ -973,7 +976,10 @@ function scrolls(element) {
         // the whole floating bar.
         try {
           attachPosition(target)
-          prefetchFile(String(seatSession ?? sessionId ?? ''), target.path, target.cwd ?? frameCwd(element))
+          const root = target.cwd ?? frameCwd(element)
+            ?? sessionCwd(String(seatSession ?? sessionId ?? ''))
+          if (root !== undefined) target.cwd = root
+          prefetchFile(String(seatSession ?? sessionId ?? ''), target.path, root)
         } catch (error) {
           console.error('[sidebar-quote] position lookup failed:', error)
         }

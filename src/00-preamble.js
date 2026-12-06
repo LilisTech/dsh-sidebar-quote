@@ -157,5 +157,5 @@
       /** Injected remote facade, for the background file read. */
       remote: null,
       /** Build marker: error level, so the desktop Host log records which bundle runs. */
-      build: '33',
+      build: '34',
     }

@@ -146,7 +146,10 @@
     function citeForPrompt(payload) {
       const path = typeof payload.path === 'string' && payload.path !== '' ? payload.path : ''
       if (path === '') return '@' + citeOf(payload)
-      const cwd = typeof payload.cwd === 'string' ? payload.cwd.replace(/[\\/]+$/, '') : ''
+      const known = typeof payload.cwd === 'string' && payload.cwd !== ''
+        ? payload.cwd
+        : sessionCwd(typeof payload.sessionId === 'string' ? payload.sessionId : '')
+      const cwd = typeof known === 'string' ? known.replace(/[\\/]+$/, '') : ''
       let relative = path
       if (cwd !== '' && path.length > cwd.length) {
         const head = path.slice(0, cwd.length)
