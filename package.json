@@ -41,7 +41,8 @@
     "README.md",
     "CHANGELOG.md",
     "LICENSE",
-    "assets"
+    "assets",
+    "screenshots.json"
   ],
   "dsh": {
     "bundle": {
