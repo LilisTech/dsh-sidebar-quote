@@ -107,12 +107,24 @@
      * @returns {object | undefined} the user-text node, or undefined.
      */
     function citationTagAt(text, from) {
+      // The renderer asks for the NEXT node at or after `from`; any prose in
+      // between belongs to the message. A citation element always starts a line,
+      // so search for the next line-starting `<@` instead of requiring one exactly
+      // at `from` — otherwise a pill typed after a remark never renders.
+      let start
       let cursor = from
-      while (cursor < text.length && /\s/u.test(text.charAt(cursor))) cursor += 1
-      if (text.slice(cursor, cursor + 2) !== '<@') return undefined
-      const close = text.indexOf('/>', cursor + 2)
+      for (;;) {
+        const at = text.indexOf('<@', cursor)
+        if (at < 0) return undefined
+        if (at === 0 || text.charAt(at - 1) === '\n') {
+          start = at
+          break
+        }
+        cursor = at + 2
+      }
+      const close = text.indexOf('/>', start + 2)
       if (close < 0) return undefined
-      const inner = text.slice(cursor + 2, close)
+      const inner = text.slice(start + 2, close)
       let location = ''
       let body = ''
       if (inner.startsWith('"')) {
@@ -132,14 +144,18 @@
       let end = close + 2
       let remark = ''
       if (text.slice(end, end + 2) === '::') {
-        const nextStart = text.indexOf('<@', end + 2)
+        // The remark runs to the next citation element (or the end of the
+        // message), but the whitespace before it stays outside this node so the
+        // message keeps its line breaks.
+        const nextStart = text.indexOf('\n<@', end + 2)
         const stop = nextStart < 0 ? text.length : nextStart
-        remark = text.slice(end + 2, stop).trim()
-        end = stop
+        const raw = text.slice(end + 2, stop)
+        remark = raw.trim()
+        end = end + 2 + raw.trimEnd().length
       }
       return {
         id: CITATION_TEXT_ID,
-        start: cursor,
+        start,
         end,
         data: {
           kind: remark === '' ? 'quote' : 'review',
