@@ -310,14 +310,36 @@ function nextLineEnd(text, at) {
       const open = () => { props.openCitation?.(cite) }
 
       const showCard = (element) => {
-    if (typeof window.getBoundingClientRect !== 'function' && typeof element.getBoundingClientRect !== 'function') return
-    const rect = element.getBoundingClientRect()
-    const margin = 12
-    const width = Math.min(300, window.innerWidth - margin * 2)
-    const left = Math.min(Math.max(margin, rect.left), Math.max(margin, window.innerWidth - width - margin))
-    const bottom = Math.max(margin, window.innerHeight - rect.top + 8)
-    const maxHeight = Math.min(220, Math.max(96, rect.top - 24))
-    setCard({ left, bottom, width, maxHeight })
+        if (typeof element.getBoundingClientRect !== 'function') return
+        const rect = element.getBoundingClientRect()
+        const margin = 12
+        // Keep the card inside the transcript's own scroller, not just the window:
+        // its right edge is the line beside a wide column, and the card must leave
+        // a gap from it.
+        let box = { left: 0, right: window.innerWidth }
+        try {
+          let node = element.parentElement ?? null
+          for (let guard = 0; node !== null && guard < 40; guard += 1) {
+            const style = typeof window.getComputedStyle === 'function' ? window.getComputedStyle(node) : undefined
+            const scrolls = style !== undefined && style !== null
+              && (/auto|scroll/u.test(String(style.overflowY ?? '')) || /auto|scroll/u.test(String(style.overflowX ?? '')))
+            if (scrolls) {
+              const bounds = node.getBoundingClientRect()
+              box = { left: bounds.left, right: bounds.right }
+              break
+            }
+            node = node.parentElement ?? null
+          }
+        } catch (_error) {
+          /* A missing layout API keeps the window bounds. */
+        }
+        const room = Math.max(200, box.right - box.left - margin * 2)
+        const width = Math.min(300, room, window.innerWidth - margin * 2)
+        const rightLimit = Math.max(box.left + margin, box.right - width - margin)
+        const left = Math.min(Math.max(box.left + margin, rect.left), rightLimit)
+        const bottom = Math.max(margin, window.innerHeight - rect.top + 8)
+        const maxHeight = Math.min(220, Math.max(96, rect.top - 24))
+        setCard({ left, bottom, width, maxHeight })
       }
       const hideCard = () => { setCard(null) }
 
