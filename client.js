@@ -191,7 +191,7 @@ window.__ModuleLoader__.load({
       /** Injected remote facade, for the background file read. */
       remote: null,
       /** Build marker: error level, so the desktop Host log records which bundle runs. */
-      build: '38',
+      build: '39',
     }
 
 /**
@@ -2195,7 +2195,7 @@ function nextLineEnd(text, at) {
       '.sq-cite-icon{flex:none;color:var(--dsw-alias-label-secondary)}',
       '.sq-cite-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.sq-cite-card{position:fixed;z-index:60;box-sizing:border-box;max-width:calc(100vw - 24px);',
-      'overflow-x:hidden;overflow-y:auto;scrollbar-gutter:stable;padding:8px 10px;line-height:1.5;',
+      'overflow-x:hidden;overflow-y:auto;padding:8px 12px 8px 10px;line-height:1.5;',
       'overflow-wrap:anywhere;word-break:break-word;',
       'border:0.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-sm,8px);',
       'background:var(--dsw-alias-bg-layer-2);box-shadow:var(--dsw-elevation-prominent,0 8px 24px rgba(0,0,0,0.18));',
@@ -2252,6 +2252,7 @@ function nextLineEnd(text, at) {
         if (typeof element.getBoundingClientRect !== 'function') return
         const rect = element.getBoundingClientRect()
         const margin = 12
+        const gutter = 16
         // Match the composer: the card reads best at the width of the input box it
         // points at, so measure that box and fall back to the transcript column.
         const composer = composerBox()
@@ -2272,12 +2273,12 @@ function nextLineEnd(text, at) {
         } catch (_error) {
           /* A missing layout API keeps the window bounds. */
         }
-        const room = Math.max(200, box.right - box.left - margin * 2)
+        const room = Math.max(200, box.right - box.left - margin - gutter)
         const width = composer === null
-          ? Math.min(300, room, window.innerWidth - margin * 2)
-          : Math.min(composer.width, room, window.innerWidth - margin * 2)
+          ? Math.min(300, room, window.innerWidth - margin - gutter)
+          : Math.min(composer.width, room, window.innerWidth - margin - gutter)
         const wanted = composer === null ? rect.left : composer.left
-        const rightLimit = Math.max(box.left + margin, box.right - width - margin)
+        const rightLimit = Math.max(box.left + margin, box.right - width - gutter)
         const left = Math.min(Math.max(box.left + margin, wanted), rightLimit)
         const bottom = Math.max(margin, window.innerHeight - rect.top + 8)
         const maxHeight = Math.min(220, Math.max(96, rect.top - 24))
