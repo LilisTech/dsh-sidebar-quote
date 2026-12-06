@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="assets/icon-180.png" width="96" alt="侧栏引用图标" />
+<img src="assets/icon-180.png" width="96" alt="侧栏引用与评论图标" />
 
-# 侧栏引用
+# 侧栏引用与评论
 
 **在 DSH 右侧栏里划选文字，一键引用或评论，送进输入框时是一枚可点击的药丸。**
 

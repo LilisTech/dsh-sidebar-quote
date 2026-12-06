@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Sidebar quote",
+    "title": "Sidebar quote & comment",
     "description": "Select text in a document open in the right Sidebar and two buttons appear under the selection: Quote and Comment. Quote inserts a citation pill that shows the selected text; Comment asks for a remark and inserts one pill carrying both. Nothing else is added to the composer. Cited passages stay highlighted, and the marks follow the draft. A sent message reaches the model as one self-describing element: @location「text」::remark. Clicking a pill reopens the file at its line, and a comment pill can be edited again. See the repository README for details."
   }
 }
