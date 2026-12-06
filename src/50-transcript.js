@@ -277,11 +277,11 @@ function nextLineEnd(text, at) {
       '.sq-cite-icon{flex:none;color:var(--dsw-alias-label-secondary)}',
       '.sq-cite-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.sq-cite-card{position:fixed;z-index:60;box-sizing:border-box;max-width:calc(100vw - 24px);',
-      'overflow-x:hidden;overflow-y:auto;scrollbar-gutter:stable;padding:10px 14px;line-height:1.6;',
+      'overflow-x:hidden;overflow-y:auto;scrollbar-gutter:stable;padding:8px 10px;line-height:1.5;',
       'overflow-wrap:anywhere;word-break:break-word;',
       'border:0.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-sm,8px);',
       'background:var(--dsw-alias-bg-layer-2);box-shadow:var(--dsw-elevation-prominent,0 8px 24px rgba(0,0,0,0.18));',
-      'color:var(--dsw-alias-label-primary);font-size:12px;white-space:pre-wrap;cursor:default;pointer-events:none}',
+      'color:var(--dsw-alias-label-primary);font-size:11.5px;white-space:pre-wrap;cursor:default;pointer-events:none}',
       '.sq-cite-source{display:block;margin-top:6px;color:var(--dsw-alias-label-secondary);font-size:11px;line-height:16px}',
       '.sq-cite-comment{display:block;margin-top:6px}',
       '.sq-cite-source{display:block;margin-top:6px;color:var(--dsw-alias-label-secondary);font-size:11px}',
@@ -313,10 +313,10 @@ function nextLineEnd(text, at) {
     if (typeof window.getBoundingClientRect !== 'function' && typeof element.getBoundingClientRect !== 'function') return
     const rect = element.getBoundingClientRect()
     const margin = 12
-    const width = Math.min(400, window.innerWidth - margin * 2)
+    const width = Math.min(300, window.innerWidth - margin * 2)
     const left = Math.min(Math.max(margin, rect.left), Math.max(margin, window.innerWidth - width - margin))
     const bottom = Math.max(margin, window.innerHeight - rect.top + 8)
-    const maxHeight = Math.min(300, Math.max(120, rect.top - 24))
+    const maxHeight = Math.min(220, Math.max(96, rect.top - 24))
     setCard({ left, bottom, width, maxHeight })
       }
       const hideCard = () => { setCard(null) }
