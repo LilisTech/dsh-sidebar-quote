@@ -276,14 +276,12 @@ function nextLineEnd(text, at) {
       '.sq-cite:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
       '.sq-cite-icon{flex:none;color:var(--dsw-alias-label-secondary)}',
       '.sq-cite-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-      '.sq-cite-card{display:none;position:absolute;left:0;bottom:calc(100% + 8px);width:min(400px,calc(100vw - 40px));',
-      'box-sizing:border-box;max-height:min(300px,45vh);overflow-wrap:anywhere;word-break:break-word;',
+      '.sq-cite-card{position:fixed;z-index:60;box-sizing:border-box;max-width:calc(100vw - 24px);',
       'overflow-x:hidden;overflow-y:auto;scrollbar-gutter:stable;padding:10px 14px;line-height:1.6;',
+      'overflow-wrap:anywhere;word-break:break-word;',
       'border:0.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-sm,8px);',
       'background:var(--dsw-alias-bg-layer-2);box-shadow:var(--dsw-elevation-prominent,0 8px 24px rgba(0,0,0,0.18));',
-      'color:var(--dsw-alias-label-primary);font-size:12px;white-space:pre-wrap;cursor:default;z-index:40}',
-      '.sq-cite:hover .sq-cite-card,.sq-cite:focus-visible .sq-cite-card{display:block}',
-      '.sq-cite[data-flip="true"] .sq-cite-card{left:auto;right:0}',
+      'color:var(--dsw-alias-label-primary);font-size:12px;white-space:pre-wrap;cursor:default;pointer-events:none}',
       '.sq-cite-source{display:block;margin-top:6px;color:var(--dsw-alias-label-secondary);font-size:11px;line-height:16px}',
       '.sq-cite-comment{display:block;margin-top:6px}',
       '.sq-cite-source{display:block;margin-top:6px;color:var(--dsw-alias-label-secondary);font-size:11px}',
@@ -298,45 +296,69 @@ function nextLineEnd(text, at) {
      */
     function CitationNode(props) {
       const data = props.node?.data ?? {}
-      // A card opens above the pill; near the right edge it opens leftwards so
-      // it never hangs off the window.
-      const [flip, setFlip] = React.useState(false)
+      // The card is portalled to the window and positioned from the pill on hover,
+      // so a transcript that clips its children can never cut it and it always keeps
+      // a margin from every window edge.
+      const [card, setCard] = React.useState(null)
       const excerpt = typeof data.excerpt === 'string' ? data.excerpt : ''
       const flat = excerpt.replace(/\s+/g, ' ').trim()
       const short = readableText(flat, 42)
       const label = data.kind === 'review'
-        ? reviewLabelOf(data)
-        : (short === '' ? String(data.cite ?? '') : '“' + short + '”')
+    ? reviewLabelOf(data)
+    : (short === '' ? String(data.cite ?? '') : '“' + short + '”')
       const cite = String(data.cite ?? '')
       const open = () => { props.openCitation?.(cite) }
 
+      const showCard = (element) => {
+    if (typeof window.getBoundingClientRect !== 'function' && typeof element.getBoundingClientRect !== 'function') return
+    const rect = element.getBoundingClientRect()
+    const margin = 12
+    const width = Math.min(400, window.innerWidth - margin * 2)
+    const left = Math.min(Math.max(margin, rect.left), Math.max(margin, window.innerWidth - width - margin))
+    const bottom = Math.max(margin, window.innerHeight - rect.top + 8)
+    const maxHeight = Math.min(300, Math.max(120, rect.top - 24))
+    setCard({ left, bottom, width, maxHeight })
+      }
+      const hideCard = () => { setCard(null) }
+
       return h(React.Fragment, null,
-        h('style', null, CITATION_CSS),
-        h('span', {
-          className: 'sq-cite',
-          role: 'button',
-          tabIndex: 0,
-          title: cite,
-          ...(flip ? { 'data-flip': 'true' } : {}),
-          onMouseEnter: (event) => {
-            const rect = event.currentTarget.getBoundingClientRect()
-            setFlip(rect.left + 400 > window.innerWidth - 16)
-          },
-          onMouseDown: (event) => { event.preventDefault() },
-          onClick: open,
-          onKeyDown: (event) => {
-            if (event.key !== 'Enter' && event.key !== ' ') return
-            event.preventDefault()
-            open()
-          },
+    h('style', null, CITATION_CSS),
+    h('span', {
+      className: 'sq-cite',
+      role: 'button',
+      tabIndex: 0,
+      title: cite,
+      onMouseEnter: (event) => { showCard(event.currentTarget) },
+      onMouseLeave: hideCard,
+      onFocus: (event) => { showCard(event.currentTarget) },
+      onBlur: hideCard,
+      onMouseDown: (event) => { event.preventDefault() },
+      onClick: open,
+      onKeyDown: (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return
+        event.preventDefault()
+        open()
+      },
+    },
+      h(QuoteGlyph, null),
+      h('span', { className: 'sq-cite-label' }, label),
+    ),
+    card === null ? null : createPortal(
+      h('span', {
+        className: 'sq-cite-card',
+        role: 'tooltip',
+        style: {
+          left: String(card.left) + 'px',
+          bottom: String(card.bottom) + 'px',
+          width: String(card.width) + 'px',
+          maxHeight: String(card.maxHeight) + 'px',
         },
-          h(QuoteGlyph, null),
-          h('span', { className: 'sq-cite-label' }, label),
-          h('span', { className: 'sq-cite-card', 'aria-hidden': 'true' },
-            excerpt,
-            h('span', { className: 'sq-cite-source' }, cite),
-            data.comment === undefined ? null : h('span', { className: 'sq-cite-comment' }, String(data.comment)),
-          ),
-        ),
+      },
+        excerpt,
+        h('span', { className: 'sq-cite-source' }, cite),
+        data.comment === undefined ? null : h('span', { className: 'sq-cite-comment' }, String(data.comment)),
+      ),
+      document.body,
+    ),
       )
     }
