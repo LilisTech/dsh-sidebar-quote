@@ -191,7 +191,7 @@ window.__ModuleLoader__.load({
       /** Injected remote facade, for the background file read. */
       remote: null,
       /** Build marker: error level, so the desktop Host log records which bundle runs. */
-      build: '31',
+      build: '32',
     }
 
 /**
@@ -2188,11 +2188,15 @@ function nextLineEnd(text, at) {
       '.sq-cite:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
       '.sq-cite-icon{flex:none;color:var(--dsw-alias-label-secondary)}',
       '.sq-cite-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-      '.sq-cite-card{display:none;position:absolute;left:0;bottom:calc(100% + 6px);width:min(420px,72vw);max-height:280px;',
+      '.sq-cite-card{display:none;position:absolute;left:0;bottom:calc(100% + 8px);width:min(400px,calc(100vw - 32px));',
+      'max-height:min(300px,45vh);overflow-wrap:anywhere;',
       'overflow:auto;padding:8px 10px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-sm,8px);',
       'background:var(--dsw-alias-bg-layer-2);box-shadow:var(--dsw-elevation-prominent,0 8px 24px rgba(0,0,0,0.18));',
       'color:var(--dsw-alias-label-primary);font-size:12px;white-space:pre-wrap;cursor:default;z-index:40}',
       '.sq-cite:hover .sq-cite-card,.sq-cite:focus-visible .sq-cite-card{display:block}',
+      '.sq-cite[data-flip="true"] .sq-cite-card{left:auto;right:0}',
+      '.sq-cite-source{display:block;margin-top:6px;color:var(--dsw-alias-label-secondary);font-size:11px;line-height:16px}',
+      '.sq-cite-comment{display:block;margin-top:6px}',
       '.sq-cite-source{display:block;margin-top:6px;color:var(--dsw-alias-label-secondary);font-size:11px}',
       '.sq-cite-comment{display:block;margin-top:6px}',
     ].join('')
@@ -2205,6 +2209,9 @@ function nextLineEnd(text, at) {
      */
     function CitationNode(props) {
       const data = props.node?.data ?? {}
+      // A card opens above the pill; near the right edge it opens leftwards so
+      // it never hangs off the window.
+      const [flip, setFlip] = React.useState(false)
       const excerpt = typeof data.excerpt === 'string' ? data.excerpt : ''
       const flat = excerpt.replace(/\s+/g, ' ').trim()
       const short = readableText(flat, 42)
@@ -2221,6 +2228,11 @@ function nextLineEnd(text, at) {
           role: 'button',
           tabIndex: 0,
           title: cite,
+          ...(flip ? { 'data-flip': 'true' } : {}),
+          onMouseEnter: (event) => {
+            const rect = event.currentTarget.getBoundingClientRect()
+            setFlip(rect.left + 400 > window.innerWidth - 16)
+          },
           onMouseDown: (event) => { event.preventDefault() },
           onClick: open,
           onKeyDown: (event) => {
